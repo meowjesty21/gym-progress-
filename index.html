@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gym Progress</title>
+<meta name="description" content="Gym Progress — a 5-day training logger with double progression, RPE, rest timer and calendar. Data stays in your browser (localStorage).">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+  <h1>Gym Progress</h1>
+  <p>5-day plan · upper-body muscle growth / V-shape · 60 min/day · Sat–Sun rest</p>
+</header>
+
+<nav class="tabs" aria-label="Sections">
+  <button type="button" data-tab="log" class="active">Log</button>
+  <button type="button" data-tab="calendar">Calendar</button>
+  <button type="button" data-tab="movements">Movements</button>
+  <button type="button" data-tab="settings">Settings</button>
+</nav>
+
+<main>
+  <!-- LOG -->
+  <section class="tab active" id="tab-log">
+    <div class="card">
+      <h2>Today's session</h2>
+      <div class="row">
+        <div>
+          <label for="daySelect">Day</label>
+          <select id="daySelect"></select>
+        </div>
+        <div>
+          <label for="dateInput">Date</label>
+          <input type="date" id="dateInput">
+        </div>
+      </div>
+      <p class="muted small" id="daySummary"></p>
+      <ul class="movement-list" id="movementList"></ul>
+    </div>
+
+    <div class="card" id="logCard" hidden>
+      <h2 id="logTitle">Log a set</h2>
+      <p class="muted small" id="logTarget"></p>
+      <p id="suggestion"></p>
+
+      <div id="weightSection">
+        <h3>Cable weight picker</h3>
+        <p class="muted small">Stack: 5 kg per plate. Add-on plates: 0.5 / 1.25 / 2.5 kg, max 4 combined. Fixed weight (handle, bar, pulley) is counted as 0.</p>
+        <div class="row">
+          <div>
+            <label for="stackPlates">Stack plates (× 5 kg)</label>
+            <input type="number" id="stackPlates" min="0" max="30" step="1" value="0">
+          </div>
+          <div>
+            <label for="addon05">+ 0.5 kg plates</label>
+            <input type="number" id="addon05" min="0" max="4" step="1" value="0">
+          </div>
+          <div>
+            <label for="addon125">+ 1.25 kg plates</label>
+            <input type="number" id="addon125" min="0" max="4" step="1" value="0">
+          </div>
+          <div>
+            <label for="addon25">+ 2.5 kg plates</label>
+            <input type="number" id="addon25" min="0" max="4" step="1" value="0">
+          </div>
+        </div>
+        <p><strong>Total weight: <span id="totalWeight">0</span> kg</strong> <span class="muted small" id="addonWarning"></span></p>
+        <p class="muted small">Not a cable movement? Use the direct weight below instead — set the stack to 0.</p>
+        <label for="directWeight">Direct weight (kg, step 0.5)</label>
+        <input type="number" id="directWeight" min="0" max="300" step="0.5" value="0">
+      </div>
+
+      <div id="runningSection" hidden>
+        <h3>Running — duration &amp; speed only</h3>
+        <div class="row">
+          <div>
+            <label for="runDuration">Duration (minutes)</label>
+            <input type="number" id="runDuration" min="1" max="120" step="1" value="5">
+          </div>
+          <div>
+            <label for="runSpeed">Speed (km/h)</label>
+            <input type="number" id="runSpeed" min="0" max="30" step="0.1" value="8">
+          </div>
+        </div>
+      </div>
+
+      <div id="repsSection">
+        <div class="row">
+          <div>
+            <label for="sideSelect">Side</label>
+            <select id="sideSelect">
+              <option value="both">Both / n/a</option>
+              <option value="left">Left</option>
+              <option value="right">Right</option>
+            </select>
+          </div>
+          <div>
+            <label for="repsInput">Reps</label>
+            <input type="number" id="repsInput" min="0" max="100" step="1" value="">
+          </div>
+          <div>
+            <label for="rpeInput">RPE (1–10)</label>
+            <input type="number" id="rpeInput" min="1" max="10" step="1" value="8">
+          </div>
+        </div>
+      </div>
+
+      <h3>Notes — why the numbers look like this</h3>
+      <div class="tag-row" id="tagRow"></div>
+      <label for="noteInput">Free note (optional)</label>
+      <textarea id="noteInput" placeholder="e.g. grip slipped on rep 12, slept badly"></textarea>
+
+      <div class="row" style="margin-top:14px">
+        <button type="button" class="primary" id="saveSetBtn">Save set</button>
+        <button type="button" id="sameAsLastBtn">Same as last set</button>
+      </div>
+      <p class="muted small">One save = one set. Unilateral movements are logged as two separate sets, left and right.</p>
+
+      <h3>Sets for this movement</h3>
+      <ul class="set-history" id="setHistory"></ul>
+    </div>
+
+    <div class="card" id="timerCard" hidden>
+      <h2>Rest timer</h2>
+      <div class="timer" id="timerDisplay">01:00</div>
+      <div class="row">
+        <button type="button" id="timerStartBtn">Start</button>
+        <button type="button" id="timerStopBtn">Stop</button>
+        <button type="button" id="timerResetBtn">Reset</button>
+      </div>
+      <p class="muted small">Starts automatically after you save a set. Default 60 s — change it in Settings.</p>
+    </div>
+  </section>
+
+  <!-- CALENDAR -->
+  <section class="tab" id="tab-calendar">
+    <div class="card">
+      <h2>Calendar</h2>
+      <p class="muted small">Solid days = you logged something. Dashed days = a planned training day (Mon–Fri). Tap a day to see its sets and its plan.</p>
+      <div class="row">
+        <button type="button" id="calPrevBtn">← Prev</button>
+        <button type="button" id="calNextBtn">Next →</button>
+      </div>
+      <h3 id="calTitle"></h3>
+      <div class="cal-grid" id="calGrid"></div>
+      <h3 id="calDayTitle"></h3>
+      <div id="calDayDetail"></div>
+    </div>
+  </section>
+
+  <!-- MOVEMENTS -->
+  <section class="tab" id="tab-movements">
+    <div class="card">
+      <h2>Movement list</h2>
+      <p class="muted small">36 movements in the 5-day plan, plus Running. Add your own or remove one when your program changes.</p>
+      <div id="movementManage"></div>
+    </div>
+    <div class="card">
+      <h2>Add a movement</h2>
+      <label for="newName">Name</label>
+      <input type="text" id="newName" placeholder="e.g. Dumbbell Bench Press">
+      <div class="row">
+        <div>
+          <label for="newDay">Day</label>
+          <select id="newDay">
+            <option value="Mon">Monday — Push</option>
+            <option value="Tue">Tuesday — Pull</option>
+            <option value="Wed">Wednesday — Light legs, abs &amp; neck</option>
+            <option value="Thu">Thursday — Upper</option>
+            <option value="Fri">Friday — Arms, forearms, traps &amp; neck</option>
+            <option value="Cardio">Cardio (any day)</option>
+          </select>
+        </div>
+        <div>
+          <label for="newSets">Sets</label>
+          <input type="number" id="newSets" min="1" max="10" step="1" value="3">
+        </div>
+      </div>
+      <div class="row">
+        <div>
+          <label for="newRepMin">Rep min</label>
+          <input type="number" id="newRepMin" min="1" max="100" step="1" value="8">
+        </div>
+        <div>
+          <label for="newRepMax">Rep max</label>
+          <input type="number" id="newRepMax" min="1" max="100" step="1" value="15">
+        </div>
+      </div>
+      <div class="row">
+        <div>
+          <label for="newType">Type</label>
+          <select id="newType">
+            <option value="weight">Weight</option>
+            <option value="running">Running (duration + speed)</option>
+            <option value="bodyweight">Bodyweight</option>
+          </select>
+        </div>
+        <div>
+          <label for="newUnilateral">Unilateral?</label>
+          <select id="newUnilateral">
+            <option value="no">No</option>
+            <option value="yes">Yes — left / right</option>
+          </select>
+        </div>
+      </div>
+      <div style="margin-top:12px">
+        <button type="button" class="primary" id="addMovementBtn">Add movement</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Your data</h2>
+      <p class="muted small">Everything is stored only in this browser's localStorage. There is no account and nothing is sent anywhere.</p>
+      <button type="button" class="danger" id="clearDataBtn">Erase all logged data</button>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section class="tab" id="tab-settings">
+    <div class="card">
+      <h2>Settings</h2>
+      <label for="restSeconds">Rest timer (seconds)</label>
+      <input type="number" id="restSeconds" min="15" max="600" step="5" value="60">
+      <p class="muted small">Default is 60 seconds. The timer starts automatically after each saved set.</p>
+      <div style="margin-top:12px">
+        <button type="button" class="primary" id="saveSettingsBtn">Save settings</button>
+      </div>
+      <h3>Rules in this app</h3>
+      <ul>
+        <li>Double progression: hit the top of the rep range at RPE ≤ 8 → go up 0.5 kg next time.</li>
+        <li>Smallest increase: 0.5 kg. Never go up when a set was logged with pain.</li>
+        <li>Cable stack: 5 kg per plate; add-ons 0.5 / 1.25 / 2.5 kg, max 4 combined. Fixed weight counts as 0.</li>
+        <li>Unilateral movements: log left and right as separate sets, weight per side.</li>
+        <li>Running: duration and speed only — no weight, reps or RPE.</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<footer>
+  Gym Progress — standalone static version. No account, no server, no personal data. Data lives in localStorage in this browser only.
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
